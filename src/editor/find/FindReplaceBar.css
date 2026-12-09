@@ -1,0 +1,256 @@
+/* At the top right of its own island's document, under its format bar:
+   each island's bar over its own text. */
+.find-replace-bar {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-4);
+  /* Never wider than its island: short of room its buttons wrap under
+     the field. */
+  max-width: calc(100% - 2 * var(--space-4));
+  box-sizing: border-box;
+  z-index: var(--z-toast);
+  /* The chevron in a column of its own: wrapped, the rows' parts start
+     under the fields, not under it. */
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 8px;
+  font-size: var(--text-control);
+  /* One height for the search field and for the chevron beside it, so the
+     chevron sits on the field's centre line, shut or open, in whatever
+     the input's own height would come to by script or engine. */
+  --find-line: calc(var(--text-control) * 1.5);
+  --find-field-h: calc(var(--find-line) + 14px);
+  animation: motion-drop-in var(--dur-base) var(--ease-out);
+}
+
+.split-pane:has(> .format-bar) .find-replace-bar {
+  top: calc(var(--format-bar-top) + var(--space-2));
+}
+
+.find-replace-bar[data-state="closing"] {
+  animation: motion-lift-out var(--dur-fast) var(--ease-in) forwards;
+}
+
+/* The replace row is always laid out across, so the bar is as wide shut
+   as open and nothing in it moves sideways; shut, it takes no height and
+   isn't seen. Open, the bar is shown growing down to it (useClipReveal)
+   as it fades in. */
+.find-replace-rows {
+  display: grid;
+  flex: 1;
+  grid-template-rows: auto 0;
+  /* One column as wide as the bar allows, not as its widest row: left to
+     "auto", the rows' buttons ran past a narrow island's edge instead of
+     wrapping under the field. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.find-replace-replace {
+  visibility: hidden;
+}
+
+.find-replace-rows[data-laid] {
+  grid-template-rows: auto auto;
+  row-gap: 4px;
+}
+
+.find-replace-rows[data-laid] > .find-replace-replace {
+  visibility: visible;
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.find-replace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* Where the bar has room for a row on one line (useFindBarWrap leaves
+   data-wrap off), the two rows share a grid - the field's column and the
+   buttons' - so the Replace field ends where the search field does and
+   Replace All ends under Close. A row is only a wrapper then. Short of
+   room (data-wrap) each row wraps its buttons under its field instead. */
+.find-replace-bar:not([data-wrap]) .find-replace-rows {
+  grid-template-columns: minmax(12ch, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.find-replace-bar:not([data-wrap]) .find-replace-row {
+  display: contents;
+}
+
+/* Wrapped, every row's buttons go under its field, so both fields span the
+   same width whatever the buttons' words. */
+.find-replace-bar[data-wrap] .find-replace-field {
+  flex-basis: 100%;
+}
+
+.find-replace-bar:not([data-wrap]) .find-replace-nav {
+  flex-wrap: nowrap;
+  /* The shorter row's buttons end where the longer one's do. */
+  justify-content: flex-end;
+}
+
+.find-replace-bar:not([data-wrap])
+  .find-replace-rows[data-laid]
+  > .find-replace-replace {
+  animation: none;
+}
+
+.find-replace-bar:not([data-wrap])
+  .find-replace-rows[data-laid]
+  > .find-replace-replace
+  > * {
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.find-replace-chevron {
+  flex: none;
+  width: 20px;
+  height: var(--find-field-h);
+  /* The bar's size, not the button's own, for the em-based tokens. */
+  font-size: var(--text-control);
+  border: none !important;
+  padding: 0 !important;
+  color: var(--ui-muted);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-replace-chevron svg {
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+
+/* The icon turns, not its button: a turned button's hover pill would be
+   wider than tall and leave its column. */
+.find-replace-chevron-open svg {
+  transform: rotate(90deg);
+}
+
+.find-replace-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 12ch;
+  box-sizing: border-box;
+  height: var(--find-field-h);
+  /* A few words of the search, whatever the island. */
+  min-width: 12ch;
+  padding: 2px 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--shape-s);
+}
+
+.find-replace-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 2px;
+  border: none;
+  border-radius: var(--shape-s);
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  line-height: var(--find-line);
+  /* The count shares its baseline: centring boxes of two font sizes
+     leaves the digits a pixel off the typed text. */
+  align-self: baseline;
+}
+
+.find-replace-input:focus {
+  outline: none;
+}
+
+.find-replace-count {
+  flex: none;
+  align-self: baseline;
+  color: var(--ui-muted);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+  /* Counts change in place without their digits shifting. */
+  font-variant-numeric: tabular-nums;
+}
+
+.find-replace-count-error {
+  color: var(--ui-danger);
+}
+
+.find-replace-nav {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.find-replace-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.find-replace-bar button {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  padding: 4px 8px;
+  font-size: var(--text-secondary);
+  cursor: pointer;
+  background: transparent;
+  color: var(--ui-text);
+}
+
+@media (any-hover: hover) {
+  .find-replace-bar button:hover:not(:disabled) {
+    background: var(--doc-code-bg);
+  }
+}
+
+.find-replace-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.find-replace-toggle {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: var(--shape-pill) !important;
+  corner-shape: round;
+  font-size: var(--text-caption) !important;
+  line-height: 1;
+  color: var(--ui-muted);
+}
+
+.find-replace-toggle-active {
+  background: var(--ui-accent-fill) !important;
+  color: var(--ui-on-fill) !important;
+}
+
+.find-replace-close {
+  border: none !important;
+  line-height: 1;
+  padding: 4px 4px !important;
+  color: var(--ui-muted);
+}
+
+.find-replace-arrow-down {
+  transform: rotate(180deg);
+}
+
+.find-match {
+  background: var(--ui-find-match);
+  border-radius: var(--doc-radius-sm);
+}
+
+.find-match-active {
+  background: var(--ui-find-match-active);
+}
