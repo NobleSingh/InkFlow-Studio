@@ -1,0 +1,484 @@
+/* The whole height of the sidebar, so a right-click or drop on the empty
+   space below the tree goes to its root. */
+.file-tree {
+  /* What its rows' fading copies are placed in (flip.ts): clipped with it
+     by the box it scrolls in. Placed in the sidebar past that box, the
+     copies of rows scrolled up past its top showed over the sidebar's head. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  /* Many names at a glance: list-size text, icons at their design size. */
+  font-size: var(--text-list);
+  line-height: 1.35;
+  --icon-scale: 1;
+  color: var(--ui-text);
+  user-select: none;
+}
+
+.tree-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tree-main[hidden] {
+  display: none;
+}
+
+/* Each level in by its depth; a file by its folder's chevron too, so its
+   icon stands under the folders' icons. The step and the chevron are the
+   tree's measures, not spacing. */
+.tree-row {
+  --tree-chevron: calc(12px * var(--icon-scale, 1));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  /* The small control height: a long list stays dense. */
+  min-height: 26px;
+  padding: 2px 8px 2px var(--tree-indent);
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--shape-s);
+  white-space: nowrap;
+}
+
+/* Inside the ring: the sidebar scrolls, and clips what lies outside it. */
+:is(.tree-row, .outline-row):focus-visible {
+  outline-offset: -2px;
+}
+
+.tree-row-file {
+  padding-left: calc(var(--tree-indent) + var(--tree-chevron) + 8px);
+}
+
+@media (any-hover: hover) {
+  .tree-row:hover {
+    background-color: var(--ui-hover);
+  }
+}
+
+.tree-row-active,
+.tree-row-picked {
+  background-color: var(--ui-selected);
+  color: var(--ui-selected-text);
+}
+
+/* In the files: a faint line down from each enclosing folder's chevron, so
+   what sits in which folder reads at a glance. Under the row's fill, which
+   sets only its colour. */
+.file-tree .tree-row {
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0 calc(var(--tree-step) - 1px),
+    var(--ui-frame-edge) calc(var(--tree-step) - 1px) var(--tree-step)
+  );
+  background-repeat: no-repeat;
+  background-position-x: calc(var(--tree-chevron) / 2 + 1px);
+  background-size: calc((var(--depth, 1) - 1) * var(--tree-step)) 100%;
+}
+
+/* A folder's row over its rows (TreeNodes' tree-head): scrolled into, it
+   stays at the top, under its own folders' rows, until its last row goes
+   by; an outer folder's over an inner one's pushed up beneath it. Laid on
+   the frame's paint as the sidebar is, so the rows passing under it are
+   hidden. --tree-row-h is every row's height, so the stack fits exactly. */
+.file-tree {
+  --tree-row-h: max(26px, calc(1.35em + 4px));
+}
+
+/* The folder's name and tools stay at the top too, over everything, so
+   scrolled down the tree still says whose rows these are. --tree-top is
+   its height: the folders' rows stay below it. */
+:root:not([data-window-chrome="mobile"]) .tree-main {
+  --tree-top: calc(var(--icon-button-s) + 4px);
+}
+
+/* A tablet's tools are a finger wide (mobile/styles/base.css). */
+:root[data-touch]:not([data-window-chrome="mobile"]) .tree-main {
+  --tree-top: calc(var(--touch-target) + 4px);
+}
+
+:root:not([data-window-chrome="mobile"]) .tree-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  height: var(--tree-top);
+  margin-bottom: 0;
+  padding-bottom: 4px;
+  background: var(--ui-frame-fill) fixed;
+}
+
+.file-tree .tree-row {
+  min-height: var(--tree-row-h);
+}
+
+:root:not([data-window-chrome="mobile"]) .tree-head-sticky {
+  position: sticky;
+  top: calc(var(--tree-top, 0px) + (var(--depth) - 1) * var(--tree-row-h));
+  z-index: calc(10 - var(--depth));
+  background: var(--ui-frame-fill) fixed;
+}
+
+/* Sliding by transform (flip.ts marks it), where fixed is drawn as scroll
+   and the frame's whole gradient was squeezed into the row: sized to the
+   window, the slide placing it against the window's corner as it goes. */
+:root:not([data-window-chrome="mobile"]) .tree-head-sticky[data-gliding] {
+  background-attachment: scroll;
+  background-size: 100vw 100vh;
+}
+
+/* Shown by the keyboard or a reveal: below the tools and the folders'
+   rows that stay above it (at most --tree-sticky-levels, TreeNodes'
+   STICKY_LEVELS). */
+:root:not([data-window-chrome="mobile"]) .file-tree .tree-row {
+  scroll-margin-top: calc(
+    var(--tree-top, 0px) + min(var(--depth, 1) - 1, var(--tree-sticky-levels)) *
+      var(--tree-row-h)
+  );
+}
+
+/* A folder's row being renamed stays over the other rows that stay, so
+   what its name field says below it shows. */
+:root:not([data-window-chrome="mobile"]) .tree-head-sticky:focus-within {
+  z-index: 10;
+}
+
+/* In a folder lit for a drop, its rows that stay are lit too, with the
+   block's ring down their sides (and over the top of its own). */
+:root:not([data-window-chrome="mobile"]) .tx-drop-into .tree-head-sticky {
+  background:
+    linear-gradient(var(--ui-selected), var(--ui-selected)),
+    var(--ui-frame-fill) fixed;
+  box-shadow:
+    inset 1px 0 var(--ui-accent),
+    inset -1px 0 var(--ui-accent);
+}
+
+:root:not([data-window-chrome="mobile"])
+  .dir-node.tx-drop-into
+  > .tree-head-sticky {
+  border-radius: var(--shape-s) var(--shape-s) 0 0;
+  box-shadow:
+    inset 0 1px var(--ui-accent),
+    inset 1px 0 var(--ui-accent),
+    inset -1px 0 var(--ui-accent);
+}
+
+/* Rows picked together, with the keyboard elsewhere: still picked, in the
+   quieter fill. */
+.file-tree:not(:focus-within) .tree-row-picked:not(.tree-row-active) {
+  background-color: var(--ui-hover);
+  color: inherit;
+}
+
+/* Rows picked together: the open document's row looks picked only if it
+   is one of them. */
+.file-tree-picking .tree-row-active:not(.tree-row-picked, :hover) {
+  background-color: transparent;
+  color: inherit;
+}
+
+.tree-icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.chevron {
+  flex-shrink: 0;
+  transition: transform var(--dur-fast) var(--ease-standard);
+  opacity: 0.6;
+}
+
+.chevron-open {
+  transform: rotate(90deg);
+}
+
+/* The folder's name in line with the panel's title above it. */
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* The tools' height whether shown or not: their coming on hover moves
+     nothing below. */
+  min-height: var(--icon-button-s);
+  margin-bottom: 4px;
+  padding: 0 2px 0 8px;
+}
+
+.tree-root-label {
+  flex: 1 1 auto;
+  min-width: min(4em, 100%);
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.tree-tool {
+  flex-shrink: 0;
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+
+/* Out of the way until wanted: shown while the pointer is over the panel
+   or focus is in it, as VS Code's explorer does. Touch has no hover. Open
+   This Folder stays: while the tree follows the document, it says so. */
+@media (any-hover: hover) {
+  /* Hidden, they take no room: the folder's name has the whole line. */
+  .file-tree:not(:hover, :focus-within) .tree-tool:not(.tree-tool-kept) {
+    display: none;
+  }
+}
+
+.tree-tool:disabled,
+.tree-tool[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.3;
+}
+
+/* The way up: the parent folder by name, before the current one. */
+.tree-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  /* Gives way as the folder's name does, never to a letter or two: a
+     short parent ("work") stays whole. */
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+  padding: 2px 4px;
+  border: none;
+  border-radius: var(--shape-pill);
+  corner-shape: round;
+  background: none;
+  color: var(--ui-muted);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.tree-crumb:hover {
+  background: var(--ui-hover);
+  opacity: 1;
+}
+
+.tree-crumb-back {
+  flex-shrink: 0;
+  transform: rotate(180deg);
+}
+
+.tree-crumb-name {
+  min-width: min(4em, 100%);
+}
+
+.tree-crumb-sep {
+  flex-shrink: 0;
+  opacity: 0.4;
+}
+
+/* Dragging a row: the folder it would go into, and the name under the
+   pointer. */
+.tree-body {
+  flex: 1;
+  border-radius: var(--shape-s);
+}
+
+/* A folder something dragged would go into: its row and all its rows, lit
+   as one block. */
+.dir-node.tx-drop-into {
+  border-radius: var(--shape-s);
+}
+
+/* The rows of a big folder not drawn yet: their room, so the scroll bar
+   tells the folder's length. */
+.tree-rows-more {
+  /* --row: a drawn row's measured height, which text size changes. */
+  height: calc(var(--rows) * var(--row, 26px));
+}
+
+.file-tree-dragging .tree-row {
+  cursor: grabbing;
+}
+
+/* Outline: the disclosure triangle sits in its own gutter so headings
+   without children still line up with their siblings. */
+.outline-row {
+  display: flex;
+  align-items: center;
+  padding-left: var(--tree-indent);
+}
+
+.outline-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.outline-toggle-spacer {
+  flex-shrink: 0;
+  width: 18px;
+}
+
+.outline-row .tree-row {
+  flex: 1;
+  min-width: 0;
+  padding-left: 2px;
+}
+
+/* The heading the reader is at: its whole row, its triangle too. */
+.outline-row[aria-current] {
+  border-radius: var(--shape-s);
+  background: var(--ui-selected);
+  color: var(--ui-selected-text);
+}
+
+.outline-row[aria-current] > .tree-row-active {
+  background: none;
+}
+
+/* Left out by a .gitignore or as build output, as the search leaves it;
+   or cut, until it is pasted somewhere. */
+.tree-row-ignored .tree-label,
+.tree-row-ignored .tree-icon,
+.tree-row-cut .tree-label,
+.tree-row-cut .tree-icon {
+  opacity: 0.5;
+}
+
+/* A dot name shown because Settings says so: muted the way a file manager
+   draws a hidden item, in the muted text colour, not dimmed like ignored. */
+.tree-row-hidden:not(.tree-row-active, .tree-row-picked) .tree-label {
+  color: var(--ui-muted);
+}
+
+.tree-row-hidden .tree-icon {
+  opacity: 0.7;
+}
+
+/* A row dragged with ⌥ (Ctrl elsewhere) held is copied: the cursor and
+   the copy under the pointer say so. */
+body.document-dragging.tree-drag-copy,
+body.document-dragging.tree-drag-copy * {
+  cursor: copy !important;
+}
+
+body.tree-drag-copy .tree-drag-ghost::before {
+  content: "+ ";
+}
+
+/* A new entry's name, typed in place: the row stays a row, the field
+   is its label. */
+.tree-row-draft,
+.tree-row-draft:hover {
+  cursor: default;
+  background-color: transparent;
+}
+
+.tree-draft-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 4px;
+  border: 1px solid var(--ui-accent);
+  border-radius: var(--shape-xs);
+  background: var(--ui-bg);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+/* The field holds the name; why a name can't be is said just below it,
+   over the rows after, until the name changes. */
+.tree-name-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-name-problem {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  /* Over the folders' rows that stay at the top (z-index up to 9). */
+  z-index: 11;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--ui-danger);
+  border-radius: var(--shape-xs);
+  background: var(--ui-bg);
+  color: var(--ui-danger);
+  font-size: var(--text-caption);
+  white-space: normal;
+}
+
+.tree-empty {
+  padding-block: var(--space-4);
+}
+
+/* A file Textus AI changed: its name in the accent, as on its tab. */
+.tree-row[data-ai-changed] .tree-label {
+  color: var(--ui-accent-text);
+}
+
+/* What waits there for the writer: after the name, quiet, never cut. */
+/* A plugin's badge after the name (files.setBadge): quiet text, in its
+   tone when it has one. */
+.tree-badge {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-size: var(--text-footnote);
+  color: var(--plugin-tone, var(--ui-muted));
+  white-space: nowrap;
+}
+
+.tree-badge + .tree-ai-waiting {
+  margin-left: 0;
+}
+
+.tree-ai-waiting {
+  flex: none;
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-size: var(--text-footnote);
+  color: var(--ui-accent-text);
+  white-space: nowrap;
+}
+
+/* A heading's level before its words: small, quiet, the same width for
+   H1 to H6 so the words line up within a level. */
+.outline-level {
+  flex: none;
+  min-width: 2em;
+  margin-inline-end: 4px;
+  color: var(--ui-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+/* A folder that can't be read: why, plainly, and a way to try again, in
+   place of its rows. */
+.tree-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--shape-s);
+  color: var(--ui-danger);
+  background: color-mix(in srgb, var(--ui-danger) 8%, transparent);
+  line-height: 1.45;
+}

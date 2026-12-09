@@ -1,0 +1,14 @@
+.insert-table-dialog {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: calc(100vw - 36px);
+}
+
+.insert-table-title {
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.insert-table-buttons {
+  margin-top: 20px;
+}

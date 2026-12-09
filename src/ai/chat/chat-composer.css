@@ -1,0 +1,357 @@
+/* Skill picker: opens while the input holds a /prefix being typed, between
+   the messages and the composer. */
+.inline-chat-skill-menu {
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  /* Fades in once, when "/" opens it; narrowing it as the name is typed
+     changes nothing about it but its rows. */
+  animation: motion-fade-in var(--dur-fast) var(--ease-out);
+}
+
+.inline-chat-skill-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--shape-s);
+  background: transparent;
+  color: var(--ui-text);
+  cursor: pointer;
+  font-size: var(--text-secondary);
+  text-align: left;
+  min-width: 0;
+}
+
+@media (any-hover: hover) {
+  .inline-chat-skill-item:hover {
+    background: var(--ui-hover);
+  }
+}
+
+/* The keyboard's row: selected, as in the / panel and command palette. */
+.inline-chat-skill-item-active {
+  background: var(--ui-selected);
+}
+
+.inline-chat-skill-name {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.inline-chat-skill-preview {
+  color: var(--ui-muted);
+}
+
+/* The `/` and `@` picker: the list scrolls, the key hint under it stays. */
+.composer-picker {
+  padding: 0;
+  max-height: min(352px, 45vh);
+  overflow: hidden;
+}
+
+.composer-picker-list {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px;
+  overscroll-behavior: contain;
+}
+
+.composer-picker-group + .composer-picker-group {
+  margin-top: 4px;
+}
+
+/* A group's name as a menu's heading reads (ContextMenu.css). */
+.composer-picker-group-title {
+  margin: 0;
+  padding: 8px 8px 4px;
+  font-size: var(--text-footnote);
+  font-weight: 400;
+}
+
+/* Label and /name on one line, what it does under them. */
+.composer-picker-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 4px 8px;
+}
+
+.composer-picker-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* As the command palette's rows: the name in the text's own weight, what
+   to type beside it and what it does under it in the muted ink. */
+.composer-picker-line .inline-chat-skill-name {
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-picker-secondary {
+  flex-shrink: 0;
+  color: var(--ui-muted);
+}
+
+.composer-picker-item .inline-chat-skill-preview {
+  font-size: var(--text-caption);
+}
+
+/* Nothing to list: what the key does, and how to get something here. */
+/* Nothing to list: the shared note, its first line what the key does. */
+.composer-picker-empty {
+  line-height: 1.5;
+}
+
+.composer-picker-empty p {
+  margin: 0;
+}
+
+.composer-picker-empty p + p {
+  margin-top: 4px;
+}
+
+.composer-picker-empty p:first-child {
+  color: var(--ui-text);
+}
+
+/* The box is as tall as its text: a hidden copy of the text (fitComposer
+   writes data-value), or of the hint while there is none, shares the
+   textarea's grid cell, so the row is the text's own height, fractions and
+   all, and the textarea stretches to it.
+   Grows to ~6 lines, or the height its top edge was dragged to
+   (ComposerGrip's --composer-px), never past most of the window. */
+.inline-chat-input-wrap {
+  --composer-pad: 4px 4px;
+  --composer-line: calc(20px * var(--ui-text-scale, 1));
+  --composer-min: min(var(--composer-px, 0px), 60vh);
+  --composer-max: max(
+    min(var(--composer-px, 0px), 60vh),
+    calc(120px * var(--ui-text-scale, 1))
+  );
+  position: relative;
+  display: grid;
+}
+
+.inline-chat-input,
+.inline-chat-input-wrap::after {
+  grid-area: 1 / 1;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--composer-line);
+  padding: var(--composer-pad);
+  min-height: var(--composer-min);
+  max-height: var(--composer-max);
+}
+
+.inline-chat-input-wrap::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.inline-chat-input-wrap[data-empty]::after {
+  content: attr(data-hint) " ";
+}
+
+.inline-chat-input {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ui-text);
+  overflow-y: auto;
+  /* Explicit: `overflow-y` alone computes the x axis to `auto`, which drew
+     a full-width scrollbar under the placeholder. */
+  overflow-x: hidden;
+}
+
+/* The mentions' chips, drawn under the textarea's own text: the same text,
+   set the same way, only the chips showing. */
+.inline-chat-mentions {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: transparent;
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: var(--composer-line);
+  padding: var(--composer-pad);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Boxed by a shadow, not padding, so the text keeps its place. */
+.inline-chat-mention {
+  color: transparent;
+  background: color-mix(in srgb, var(--ui-accent) 14%, transparent);
+  border-radius: var(--shape-xs);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 14%, transparent);
+}
+
+/* The hint in the empty field, in the theme's muted ink: left to the
+   engine's own grey, WebKitGTK drew it nearly as dark as typed text. */
+.inline-chat-input::placeholder {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+
+/* The hint, wrapped in a narrow box, breaks between its phrases, never
+   inside a word. */
+.inline-chat-input:placeholder-shown,
+.inline-chat-input-wrap[data-empty]::after {
+  word-break: keep-all;
+  line-break: strict;
+}
+
+/* A suggested next message (Tab takes it) is fainter still: it read as
+   something the writer had typed themselves. */
+.inline-chat-input-suggested::placeholder {
+  color: color-mix(in srgb, var(--ui-muted) 60%, transparent);
+}
+
+/* The composer shows its caret; a focus ring only boxed in the icons
+   around it. */
+.inline-chat-input:focus-visible {
+  outline: none;
+}
+
+/* Whichever section ends up under the floating header buttons keeps clear
+   of them: the composer on a fresh panel, else the summary or pending bar. */
+.inline-chat-header + .inline-chat-bar .inline-chat-input,
+.inline-chat-header + .inline-chat-bar .inline-chat-input-wrap::after,
+.inline-chat-header + .quick-ask-status,
+.inline-chat-header + .quick-ask-pending-bar,
+.inline-chat-header + .inline-chat-confirm {
+  padding-right: var(--quick-ask-actions-width);
+}
+
+.inline-chat-send {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Send says its name; in a field too narrow for the row (the detached
+   window at its narrowest, a large interface size) only its arrow. */
+.inline-chat-send-icon {
+  display: none;
+}
+
+/* Short of room (ComposerToolbar's steps): the model's name goes whole,
+   then Send keeps only its arrow, then the mode's name is cut. */
+:is(
+    .inline-chat-toolbar[data-fit="send-icon"],
+    .inline-chat-toolbar[data-fit="short-mode"]
+  )
+  .inline-chat-send-icon {
+  display: block;
+}
+:is(
+    .inline-chat-toolbar[data-fit="send-icon"],
+    .inline-chat-toolbar[data-fit="short-mode"]
+  )
+  .inline-chat-send-label {
+  display: none;
+}
+
+/* A long word, link or path in any card breaks rather than run out of it. */
+.inline-chat-messages {
+  overflow-wrap: anywhere;
+  padding: 8px 8px;
+  max-height: 308px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* The panel's and the window's conversation: more air between turns, and
+   a step's progress lines kept together under the turn they belong to. */
+:is(.agent-panel-body, .chat-window-body, .create-studio)
+  .inline-chat-messages {
+  gap: 12px;
+  padding: 12px 12px 16px;
+  /* Where scrollbars take room (Linux, Windows), the conversation growing
+     past the panel's height must not narrow and rewrap every turn. */
+  scrollbar-gutter: stable;
+}
+
+:is(.agent-panel-body, .chat-window-body, .create-studio)
+  .inline-chat-messages
+  > :is(:has(> .agent-tool-line, > .agent-tool-result))
+  + :is(:has(> .agent-tool-line, > .agent-tool-result)) {
+  margin-top: -8px;
+}
+
+/* Quick Ask starts as a compact answer preview and can expand in place into
+   the complete transcript. */
+.quick-ask-status {
+  padding: 8px 12px;
+}
+
+/* What was asked, one quiet line above the answer. */
+.quick-ask-prompt {
+  margin-bottom: 4px;
+  font-size: var(--text-secondary);
+  color: var(--ui-muted);
+}
+
+.quick-ask-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The reply at a glance: rendered markdown, cut to a few lines with a fade
+   (a line clamp cannot cut through lists and code). */
+.quick-ask-summary {
+  flex: 1;
+  min-width: 0;
+  max-height: 8.2em;
+  --cut-fade: 28%;
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--ui-text);
+}
+
+.quick-ask-transcript {
+  max-height: min(52vh, 572px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0;
+  animation: motion-disclose-in var(--dur-base) var(--ease-out);
+}
+
+.quick-ask-more {
+  margin-top: 4px;
+  margin-left: 0;
+  align-self: flex-start;
+}
+
+.inline-chat-action {
+  color: var(--ui-text);
+}
+
+/* The composer's top edge: a strip astride it that drags the box taller. */
+.inline-chat-bar {
+  position: relative;
+}
